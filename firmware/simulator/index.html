@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Hadia Hub Simulator</title>
+<title>Hadia Firmware Simulator</title>
 <style>
 :root{--bg:#0f1115;--panel:#161922;--p2:#1d212c;--line:#2a2f3d;--text:#e6e8ee;--muted:#8b92a5;--accent:#5b8cff;--ok:#3ecf8e;--bad:#ff6b6b}
 *{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text)}
@@ -20,8 +20,8 @@ h3{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;
 .log{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;max-height:80vh;overflow:auto}
 .ev{padding:7px 0;border-bottom:1px solid var(--line);font-size:12.5px}.ev:last-child{border:0}.ev small{color:var(--muted)}.src{color:var(--accent)}
 </style></head><body>
-<header><b>Hadia Hub Simulator</b><span class="pill" id="conn">…</span><span class="pill" id="ctl"></span></header>
-<div class="wrap"><div><h3>Devices simulados</h3><div class="grid" id="grid"></div></div><div><h3>Eventos</h3><div class="log" id="log"></div></div></div>
+<header><b>Hadia Firmware Simulator</b><span class="pill" id="conn">…</span><span class="pill" id="ctl"></span></header>
+<div class="wrap"><div><h3>Devices simulados (firmware)</h3><div class="grid" id="grid"></div></div><div><h3>Eventos</h3><div class="log" id="log"></div></div></div>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function vis(d){const s=d.state;
@@ -33,7 +33,7 @@ function vis(d){const s=d.state;
 let last='';
 async function load(){
   const j=await fetch('/api/devices').then(r=>r.json()).catch(()=>null);if(!j)return;
-  $('#conn').textContent=j.connected?'conectado ao control':'control offline';$('#conn').className='pill '+(j.connected?'ok':'bad');$('#ctl').textContent=j.control;
+  $('#conn').textContent=j.connected?'conectado ao hub':'hub offline';$('#conn').className='pill '+(j.connected?'ok':'bad');$('#ctl').textContent=j.hub;
   const k=JSON.stringify(j);if(k===last)return;last=k;
   if(!document.activeElement||document.activeElement.tagName!=='INPUT')
   $('#grid').innerHTML=j.devices.map(d=>{const on=d.status==='online';return `<div class="card ${on?'':'off'}">

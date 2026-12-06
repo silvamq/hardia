@@ -1,4 +1,4 @@
-// Devices simulados. Cada device publica um manifesto (ações + regras) e é a fonte da verdade do próprio estado.
+// Firmware simulado. Cada device publica um manifesto (ações + regras) e é a fonte da verdade do próprio estado.
 const TIME_SCALE = Number(process.env.TIME_SCALE || 1); // >1 acelera timers (ex.: irrigação)
 
 const defs = [
@@ -26,7 +26,8 @@ const defs = [
       desligar: { set: { valvula: 'fechada' } } } } },
 ];
 
-export const devices = new Map(defs.map((d) => [d.id, { ...d, status: 'online', lastToggle: 0, timer: null }]));
+const only = process.env.DEVICES?.split(',').map((x) => x.trim()).filter(Boolean); // ex.: DEVICES=luz-sala,portao
+export const devices = new Map(defs.filter((d) => !only || only.includes(d.id)).map((d) => [d.id, { ...d, status: 'online', lastToggle: 0, timer: null }]));
 export const events = [];
 let onChange = () => {};
 export const setOnChange = (fn) => (onChange = fn);

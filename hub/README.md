@@ -3,7 +3,7 @@
 Hub Hadia: registro de devices, roteamento de comandos e (futuramente) protocolos físicos (serial, I²C, BLE, Wi-Fi, CAN…).
 
 ```
-Control (agent/control) ◄══ WebSocket ══► Hub (hub/) ◄══ WebSocket ══► Firmware (firmware/simulator)
+Control (agent/) ◄══ WebSocket ══► Hub (hub/) ◄══ WebSocket ══► Firmware (firmware/simulator)
         servidor  /hub                  cliente | servidor /firmware                 cliente
 ```
 
@@ -18,7 +18,7 @@ Control (agent/control) ◄══ WebSocket ══► Hub (hub/) ◄══ WebSo
 ## Rodar
 
 ```bash
-cd agent/control && npm start          # :3000
+cd agent && npm start                  # :3000
 cd hub && npm install && npm start     # :4000
 cd firmware/simulator && npm start     # :5100
 ```

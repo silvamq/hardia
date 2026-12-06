@@ -1,4 +1,6 @@
-# Agente-Hub
+# Hadia
+
+**Hadia** é um protocolo de comunicação entre IA e dispositivos (devices), no qual o próprio device fornece o conhecimento e as regras necessárias para que a IA possa controlá-lo.
 
 > Arquitetura aberta para um agente de IA coordenar hardware físico: direto, por meio de um hub ou de um jeito misto, usando o conhecimento que cada peça do sistema publica sobre si mesma.
 

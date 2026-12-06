@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hadia Hub Simulator</title>
+<style>
+:root{--bg:#0f1115;--panel:#161922;--p2:#1d212c;--line:#2a2f3d;--text:#e6e8ee;--muted:#8b92a5;--accent:#5b8cff;--ok:#3ecf8e;--bad:#ff6b6b}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text)}
+header{padding:16px 24px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px}
+header b{font-size:16px}.pill{font-size:12px;padding:3px 10px;border-radius:99px;background:var(--p2);color:var(--muted)}.pill.ok{color:var(--ok)}.pill.bad{color:var(--bad)}
+.wrap{display:grid;grid-template-columns:1fr 340px;gap:20px;padding:20px 24px;max-width:1200px;margin:0 auto}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;align-content:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}.card.off{opacity:.55}
+.top{display:flex;align-items:center;gap:8px}.top .n{font-weight:600;flex:1}
+.vis{font-size:46px;text-align:center;margin:10px 0 4px;transition:.3s}.state{text-align:center;color:var(--muted);font-size:12px;margin-bottom:12px}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+button{background:var(--p2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;font:inherit}button:hover{border-color:var(--accent)}
+.pa{display:flex;gap:4px;align-items:center}.pa input{width:64px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px}
+.sw{margin-top:12px;font-size:12px;color:var(--muted);display:flex;justify-content:space-between;align-items:center}
+h3{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.log{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;max-height:80vh;overflow:auto}
+.ev{padding:7px 0;border-bottom:1px solid var(--line);font-size:12.5px}.ev:last-child{border:0}.ev small{color:var(--muted)}.src{color:var(--accent)}
+</style></head><body>
+<header><b>Hadia Hub Simulator</b><span class="pill" id="conn">…</span><span class="pill" id="ctl"></span></header>
+<div class="wrap"><div><h3>Devices simulados</h3><div class="grid" id="grid"></div></div><div><h3>Eventos</h3><div class="log" id="log"></div></div></div>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function vis(d){const s=d.state;
+  if(d.id==='luz-sala'){const on=s.energia==='ligada';return `<span style="filter:${on?`drop-shadow(0 0 ${s.brilho/4}px #ffd34d) brightness(${.6+s.brilho/250})`:'grayscale(1) brightness(.5)'}">💡</span>`}
+  if(d.id==='ar-quarto')return s.energia==='ligado'?`❄️ <span style="font-size:22px">${s.temperatura}°C</span>`:'<span style="filter:grayscale(1)">❄️</span>';
+  if(d.id==='portao')return s.posicao==='aberto'?'🚪':'🚧';
+  if(d.id==='irrig')return s.valvula==='aberta'?'💦':'<span style="filter:grayscale(1)">💧</span>';
+  return '🔌'}
+let last='';
+async function load(){
+  const j=await fetch('/api/devices').then(r=>r.json()).catch(()=>null);if(!j)return;
+  $('#conn').textContent=j.connected?'conectado ao control':'control offline';$('#conn').className='pill '+(j.connected?'ok':'bad');$('#ctl').textContent=j.control;
+  const k=JSON.stringify(j);if(k===last)return;last=k;
+  if(!document.activeElement||document.activeElement.tagName!=='INPUT')
+  $('#grid').innerHTML=j.devices.map(d=>{const on=d.status==='online';return `<div class="card ${on?'':'off'}">
+    <div class="top"><span class="n">${esc(d.name)}</span><span class="pill ${on?'ok':'bad'}">${on?'online':'offline'}</span></div>
+    <div class="vis">${vis(d)}</div><div class="state">${esc(Object.entries(d.state).map(([k,v])=>k+': '+v).join(' · '))}</div>
+    <div class="acts">${Object.entries(d.manifest.actions).map(([a,x])=>x.param
+      ?`<span class="pa"><input type="number" min="${x.param.min}" max="${x.param.max}" value="${x.param.max}" id="v-${d.id}-${a}"><button data-d="${d.id}" data-a="${a}" data-p="1">${a.replace('_',' ')}</button></span>`
+      :`<button data-d="${d.id}" data-a="${a}">${a}</button>`).join('')}</div>
+    <div class="sw"><span>${esc(d.manifest.rules.map(r=>r.text).join(' ')||'sem regras')}</span><button data-on="${d.id}" data-v="${on?0:1}">${on?'Desconectar':'Conectar'}</button></div></div>`}).join('');
+  $('#log').innerHTML=j.events.map(e=>`<div class="ev"><small>${new Date(e.at).toLocaleTimeString('pt-BR')} · <span class="src">${esc(e.source)}</span></small><br><b>${esc(e.device)}</b> ${esc(e.text)}</div>`).join('')||'<small>Sem eventos.</small>';
+}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.on){await fetch(`/api/devices/${b.dataset.on}/online`,{method:'POST',body:JSON.stringify({online:b.dataset.v==='1'})})}
+  else if(b.dataset.a){const value=b.dataset.p?Number($(`#v-${b.dataset.d}-${b.dataset.a}`).value):undefined;
+    const r=await fetch(`/api/devices/${b.dataset.d}/invoke`,{method:'POST',body:JSON.stringify({action:b.dataset.a,value})}).then(r=>r.json());if(!r.ok)alert(r.error)}
+  last='';load();
+});
+load();setInterval(load,1500);
+</script></body></html>

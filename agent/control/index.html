@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hadia Control</title>
+<style>
+  :root{--bg:#0f1115;--panel:#161922;--panel2:#1d212c;--line:#2a2f3d;--text:#e6e8ee;--muted:#8b92a5;--accent:#5b8cff;--ok:#3ecf8e;--warn:#f5a524;--off:#6b7285}
+  *{box-sizing:border-box}
+  body{margin:0;height:100vh;display:flex;font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--text)}
+  aside{width:320px;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
+  .brand{padding:16px 18px;border-bottom:1px solid var(--line);font-weight:700;font-size:16px}
+  .brand small{display:block;color:var(--muted);font-weight:400;font-size:12px}
+  .side-scroll{overflow-y:auto;flex:1;padding:8px 0}
+  h3{margin:14px 18px 8px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);display:flex;justify-content:space-between}
+  .dev,.task{margin:0 10px 6px;padding:10px 12px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;cursor:pointer}
+  .dev:hover,.task:hover{border-color:var(--accent)}
+  .row{display:flex;align-items:center;gap:8px}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--off);flex:none}
+  .dot.on{background:var(--ok)}.dot.warn{background:var(--warn)}
+  .name{font-weight:600;flex:1}
+  .meta{color:var(--muted);font-size:12px;margin-top:2px}
+  .tag{font-size:11px;padding:1px 7px;border-radius:99px;background:#252b3b;color:var(--muted)}
+  .time{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:600}
+  .add{background:none;border:1px dashed var(--line);color:var(--muted);margin:4px 10px;padding:8px;border-radius:8px;width:calc(100% - 20px);cursor:pointer}
+  .add:hover{color:var(--text);border-color:var(--accent)}
+  main{flex:1;display:flex;flex-direction:column;min-width:0;position:relative}
+  header{padding:14px 24px;display:flex;align-items:center;gap:10px;font-weight:600;color:var(--muted)}
+  header b{color:var(--text)}
+  #scroll{flex:1;overflow-y:auto}
+  #msgs{max-width:760px;margin:0 auto;padding:12px 24px 24px;display:flex;flex-direction:column;gap:26px}
+  .turn{display:flex;gap:14px}
+  .turn.user{justify-content:flex-end}
+  .bubble{background:var(--panel2);padding:10px 18px;border-radius:22px;max-width:75%;white-space:pre-wrap}
+  .avatar{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:700;font-size:13px;background:linear-gradient(135deg,#5b8cff,#b46bff);color:#fff;margin-top:2px}
+  .body{flex:1;min-width:0;white-space:pre-wrap;line-height:1.65;font-size:15px}
+  .call{font:12px ui-monospace,Menlo,monospace;background:#0b0d12;border:1px solid var(--line);border-radius:10px;padding:8px 12px;color:#9fe3c2;margin-bottom:10px;display:flex;gap:8px;align-items:center;white-space:normal}
+  .call::before{content:"⚡";color:var(--ok)}
+  .typing{display:inline-flex;gap:4px;padding:8px 0}
+  .typing i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:b 1.2s infinite}
+  .typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+  @keyframes b{0%,80%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+  .hero{text-align:center;margin:12vh 0 28px}
+  .hero h1{font-size:34px;margin:0 0 6px;background:linear-gradient(90deg,#7aa2ff,#c58bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p{color:var(--muted);margin:0}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:28px;text-align:left}
+  .card{background:var(--panel2);border-radius:14px;padding:14px;cursor:pointer;color:var(--text);font-size:13px;min-height:84px;display:flex;flex-direction:column;justify-content:space-between}
+  .card:hover{background:#262b39}.card span{font-size:18px}
+  .composer{max-width:760px;width:100%;margin:0 auto;padding:0 24px 8px}
+  form{display:flex;align-items:flex-end;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:28px;padding:8px 8px 8px 20px}
+  form:focus-within{border-color:#3a4258}
+  textarea{flex:1;background:none;border:0;outline:none;resize:none;color:var(--text);font:inherit;font-size:15px;max-height:160px;padding:8px 0;line-height:1.4}
+  button.send{width:38px;height:38px;border-radius:50%;border:0;background:var(--text);color:var(--bg);font-size:18px;cursor:pointer;flex:none}
+  button.send:disabled{opacity:.3;cursor:default}
+  .foot{text-align:center;color:var(--muted);font-size:11px;padding:6px 0 12px}
+  .del{background:none;border:0;color:var(--muted);cursor:pointer;font-size:16px;padding:0 2px}.del:hover{color:#ff6b6b}
+  .call.err{border-left:0;color:#ffb4b4}.call.err::before{content:"⚠";color:var(--warn)}
+  .badge{font-size:11px;color:var(--muted);margin-top:2px}
+</style>
+</head>
+<body>
+<aside>
+  <div class="brand">Hadia Control<small>Agente de IA · protocolo Hadia</small></div>
+  <div class="side-scroll">
+    <h3>Devices <span id="devCount"></span></h3>
+    <div id="devices"></div>
+
+    <h3>Agendamentos <span id="taskCount"></span></h3>
+    <div id="tasks"></div>
+    <button class="add" onclick="prefill('Agende ')">+ Novo agendamento (peça ao agente)</button>
+  </div>
+</aside>
+
+<main>
+  <header><b>Hadia</b> Control</header>
+  <div id="scroll"><div id="msgs"></div></div>
+  <div class="composer">
+    <form id="f"><textarea id="in" rows="1" placeholder="Pergunte ou peça algo ao agente…"></textarea><button class="send" id="sb" disabled title="Enviar">↑</button></form>
+    <div class="foot">O agente usa o conhecimento e as regras publicados por cada device. Pode cometer erros; as regras são validadas pelo próprio device.</div>
+  </div>
+</main>
+
+<script>
+const $=s=>document.querySelector(s);
+const msgs=$('#msgs'),sc=$('#scroll'),inp=$('#in');
+let busy=false,devices=[],tasks=[];
+const REC={uma_vez:'Uma vez',diario:'Diário',dias_uteis:'Seg–Sex'};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const down=()=>sc.scrollTop=sc.scrollHeight;
+const stateText=st=>Object.entries(st).map(([k,v])=>`${k}: ${v}`).join(' · ');
+
+function render(){
+  $('#devCount').textContent=devices.length;
+  $('#devices').innerHTML=devices.map(d=>{
+    const on=d.status==='online';
+    return `<div class="dev" data-q="O que o device ${esc(d.name)} consegue fazer?">
+      <div class="row"><span class="dot ${on?'on':''}"></span><span class="name">${esc(d.name)}</span><span class="tag">${on?esc(d.type):'offline'}</span></div>
+      <div class="meta">${esc(stateText(d.state))}</div></div>`}).join('');
+  $('#taskCount').textContent=tasks.length;
+  $('#tasks').innerHTML=tasks.map(t=>`<div class="task">
+    <div class="row"><span class="time">${esc(t.time)}</span><span class="name">${esc(t.action.replace('_',' '))}${t.value!=null?' '+t.value:''}</span><button class="del" title="Remover" data-del="${t.id}">×</button></div>
+    <div class="meta">${esc(t.device_name)} · ${REC[t.recurrence]||t.recurrence}</div></div>`).join('')||'<div class="meta" style="margin:0 18px">Nenhum agendamento.</div>';
+}
+document.addEventListener('click',async e=>{
+  const q=e.target.closest('[data-q]');if(q&&!e.target.closest('[data-del]'))return send(q.dataset.q);
+  const d=e.target.closest('[data-del]');
+  if(d){const r=await fetch('/api/schedules/'+d.dataset.del,{method:'DELETE'}).then(r=>r.json());apply(r.state)}
+});
+function apply(s){if(!s)return;devices=s.devices;tasks=s.schedules;render()}
+const refresh=()=>fetch('/api/state').then(r=>r.json()).then(apply).catch(()=>{});
+
+function hero(){msgs.innerHTML=`<div class="hero"><h1>Olá, o que vamos controlar hoje?</h1><p>Converse com seus devices Hadia em linguagem natural.</p>
+ <div class="cards">${[['💡','Ligue a luz da sala'],['❄️','O que o ar-condicionado consegue fazer?'],['⏰','Agende luz da sala às 19:00 todos os dias'],['🚪','Abra o portão']].map(c=>`<div class="card" data-q="${esc(c[1])}">${esc(c[1])}<span>${c[0]}</span></div>`).join('')}</div></div>`}
+function user(t){const e=document.createElement('div');e.className='turn user';e.innerHTML='<div class="bubble"></div>';e.firstChild.textContent=t;msgs.append(e);down()}
+function turn(){const e=document.createElement('div');e.className='turn';e.innerHTML='<div class="avatar">H</div><div class="body"></div>';msgs.append(e);return e.querySelector('.body')}
+function callBox(c){const x=document.createElement('div');x.className='call'+(c.ok?'':' err');
+  const a=Object.entries(c.args||{}).map(([k,v])=>`${k}: ${JSON.stringify(v)}`).join(', ');
+  x.textContent=`${c.name}({ ${a} })`+(c.ok?' → ok':` → ${c.result?.error||'erro'}`);return x}
+async function fill(body,text,calls){
+  body.innerHTML='';for(const c of calls||[])body.append(callBox(c));
+  const p=document.createElement('span');body.append(p);
+  for(const w of text.split(/(\s+)/)){p.textContent+=w;down();await new Promise(r=>setTimeout(r,w.trim()?14:0))}
+}
+function upd(){inp.style.height='auto';inp.style.height=inp.scrollHeight+'px';$('#sb').disabled=busy||!inp.value.trim()}
+async function send(v){
+  v=(v||'').trim();if(busy||!v)return;
+  if(msgs.querySelector('.hero'))msgs.innerHTML='';
+  busy=true;user(v);inp.value='';upd();
+  const body=turn();body.innerHTML='<span class="typing"><i></i><i></i><i></i></span>';down();
+  try{
+    const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({message:v})});
+    const j=await r.json();
+    if(!r.ok)throw new Error(j.error||'Erro');
+    await fill(body,j.text,j.calls);apply(j.state);
+  }catch(e){body.innerHTML='';const x=document.createElement('div');x.className='call err';x.textContent=e.message;body.append(x)}
+  busy=false;upd();inp.focus();down();
+}
+function prefill(t){inp.value=t;inp.focus();upd()}
+$('#f').onsubmit=e=>{e.preventDefault();send(inp.value)};
+inp.addEventListener('input',upd);
+inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#f').requestSubmit()}});
+
+(async()=>{
+  await refresh();
+  const h=await fetch('/api/history').then(r=>r.json()).catch(()=>[]);
+  if(!h.length)hero();
+  for(const m of h){if(m.role==='user')user(m.text);else{const b=turn();b.innerHTML='';for(const c of m.calls)b.append(callBox(c));const p=document.createElement('span');p.textContent=m.text;b.append(p)}}
+  down();setInterval(refresh,5000);
+})();
+</script>
+</body>
+</html>

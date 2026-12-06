@@ -1,5 +1,5 @@
 // Conexão WebSocket persistente com o hub: o hub se conecta em /hub, publica devices e recebe comandos pelo mesmo socket.
-import { db } from './db.js';
+import { store } from './store.js';
 
 const conns = new Map();   // device_id -> ws do hub que o publicou
 const pending = new Map(); // id da requisição -> resolve
@@ -8,11 +8,7 @@ let seq = 0;
 export const isConnected = (id) => conns.get(id)?.readyState === 1;
 
 function upsertDevices(devices) {
-  const up = db.prepare(`INSERT INTO devices (id,name,type,status,manifest,state,hub_url,last_seen) VALUES (?,?,?,?,?,?,'ws',?)
-    ON CONFLICT(id) DO UPDATE SET name=excluded.name,type=excluded.type,status=excluded.status,manifest=excluded.manifest,
-      state=excluded.state,hub_url='ws',last_seen=excluded.last_seen`);
-  const now = Math.floor(Date.now() / 1000);
-  for (const d of devices) up.run(d.id, d.name, d.type, d.status === 'offline' ? 'offline' : 'online', JSON.stringify(d.manifest), JSON.stringify(d.state), now);
+  for (const d of devices) store.devices.set(d.id, { id: d.id, name: d.name, type: d.type, status: d.status === 'offline' ? 'offline' : 'online', manifest: d.manifest, state: d.state });
 }
 
 export function attach(ws) {

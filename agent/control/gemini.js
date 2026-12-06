@@ -1,5 +1,5 @@
 // Agente: conversa com o Gemini (REST) usando function calling sobre o protocolo Hadia.
-import { db } from './db.js';
+import { store } from './store.js';
 import * as hadia from './hadia.js';
 
 const MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
@@ -44,10 +44,10 @@ export async function chat(userText) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error('GEMINI_API_KEY não definida. Execute: export GEMINI_API_KEY=sua_chave');
 
-  const history = db.prepare('SELECT role,text FROM messages ORDER BY id DESC LIMIT 20').all().reverse()
+  const history = store.messages.slice(-20)
     .map((m) => ({ role: m.role, parts: [{ text: m.text }] }));
   const contents = [...history, { role: 'user', parts: [{ text: userText }] }];
-  db.prepare('INSERT INTO messages (role,text) VALUES (?,?)').run('user', userText);
+  store.messages.push({ role: 'user', text: userText, calls: [] });
 
   const calls = [];
   for (let step = 0; step < 8; step++) {
@@ -65,7 +65,7 @@ export async function chat(userText) {
     const fcs = (content.parts || []).filter((p) => p.functionCall);
     if (!fcs.length) {
       const text = (content.parts || []).map((p) => p.text || '').join('').trim() || '(sem resposta)';
-      db.prepare('INSERT INTO messages (role,text,calls) VALUES (?,?,?)').run('model', text, JSON.stringify(calls));
+      store.messages.push({ role: 'model', text, calls });
       return { text, calls };
     }
     const responses = [];

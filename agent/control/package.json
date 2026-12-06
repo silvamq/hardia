@@ -6,7 +6,7 @@
     "start": "node --env-file-if-exists=.env server.js"
   },
   "engines": {
-    "node": ">=22.5"
+    "node": ">=22"
   },
   "dependencies": {
     "ws": "^8.23.1"

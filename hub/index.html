@@ -22,7 +22,7 @@ const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&
 async function load(){
   const j=await fetch('/api/status').then(r=>r.json()).catch(()=>null);if(!j)return;
   $('#ctl').textContent=(j.control.connected?'control conectado · ':'control offline · ')+j.control.url;$('#ctl').className='pill '+(j.control.connected?'ok':'bad');
-  $('#fw').innerHTML=j.firmwares.map(f=>`<div class="r"><span class="pill ${f.online?'ok':'bad'}">${f.online?'online':'offline'}</span><span class="n">${esc(f.url)}</span><span class="m">${f.devices.map(esc).join(', ')}</span></div>`).join('')||'<div class="r m">Nenhum firmware conectado. Rode <code>firmware/simulator</code>.</div>';
+  $('#fw').innerHTML=j.firmwares.map(f=>`<div class="r"><span class="pill ${f.online?'ok':'bad'}">${f.online?'online':'offline'}</span><span class="n">${esc(f.name)}</span><span class="m">${f.devices.map(esc).join(', ')}</span></div>`).join('')||'<div class="r m">Nenhum firmware conectado. Rode <code>firmware/simulator</code>.</div>';
   $('#dv').innerHTML=j.devices.map(d=>`<div class="r"><span class="pill ${d.status==='online'?'ok':'bad'}">${d.status}</span><span class="n">${esc(d.name)} <span class="m">${esc(d.type)} · <code>${esc(d.id)}</code></span></span><span class="m">${esc(Object.entries(d.state).map(([k,v])=>k+': '+v).join(' · '))}</span></div>`).join('')||'<div class="r m">Sem devices.</div>';
 }
 load();setInterval(load,1500);

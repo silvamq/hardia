@@ -2,6 +2,13 @@
   "name": "hadia-hub",
   "private": true,
   "type": "module",
-  "scripts": { "start": "node --env-file-if-exists=.env server.js" },
-  "engines": { "node": ">=22" }
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "ws": "^8.23.1"
+  }
 }

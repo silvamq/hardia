@@ -2,6 +2,13 @@
   "name": "hadia-control",
   "private": true,
   "type": "module",
-  "scripts": { "start": "node --env-file-if-exists=.env server.js" },
-  "engines": { "node": ">=22.5" }
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.js"
+  },
+  "engines": {
+    "node": ">=22.5"
+  },
+  "dependencies": {
+    "ws": "^8.23.1"
+  }
 }

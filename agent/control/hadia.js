@@ -1,21 +1,12 @@
 // Núcleo do protocolo (simulado): lê o manifesto do device, valida as regras e executa a ação.
 import { db } from './db.js';
+import { isConnected, call } from './hubLink.js';
 
-const HUB_TTL = 45; // s sem heartbeat do hub => device offline
 const parse = (r) => r && {
   ...r, manifest: JSON.parse(r.manifest), state: JSON.parse(r.state),
-  status: r.hub_url && r.status === 'online' && Date.now() / 1000 - r.last_seen < HUB_TTL ? 'online' : 'offline',
+  // online só com o WebSocket do hub aberto e o device reportando online
+  status: isConnected(r.id) && r.status === 'online' ? 'online' : 'offline',
 };
-
-// Hub registra (e renova a cada heartbeat) os devices que expõe.
-export function registerHub({ hub_url, devices }) {
-  const up = db.prepare(`INSERT INTO devices (id,name,type,status,manifest,state,hub_url,last_seen) VALUES (?,?,?,?,?,?,?,?)
-    ON CONFLICT(id) DO UPDATE SET name=excluded.name,type=excluded.type,status=excluded.status,manifest=excluded.manifest,
-      state=excluded.state,hub_url=excluded.hub_url,last_seen=excluded.last_seen`);
-  const now = Math.floor(Date.now() / 1000);
-  for (const d of devices) up.run(d.id, d.name, d.type, d.status === 'offline' ? 'offline' : 'online', JSON.stringify(d.manifest), JSON.stringify(d.state), hub_url, now);
-  return { ok: true, registered: devices.length };
-}
 export const getDevice = (id) => parse(db.prepare('SELECT * FROM devices WHERE id=?').get(id));
 export const listDevices = () => db.prepare('SELECT * FROM devices').all().map(parse);
 
@@ -55,13 +46,8 @@ export async function invoke(id, action, value, { confirmed = false, source = 'a
   }
   // O device (no hub) executa e é a fonte da verdade: ele também valida as próprias regras.
   let r;
-  try {
-    const res = await fetch(`${d.hub_url}/devices/${encodeURIComponent(id)}/invoke`, {
-      method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ action, value, confirmed, source }), signal: AbortSignal.timeout(5000),
-    });
-    r = await res.json();
-  } catch (e) { return fail(`Hub inacessível (${d.hub_url}): ${e.message}`); }
+  try { r = await call(id, { device_id: id, action, value, confirmed, source }); }
+  catch (e) { return fail(`Hub inacessível: ${e.message}`); }
   if (!r.ok) return r.needs_confirmation ? { ok: false, needs_confirmation: true, error: r.error } : fail(r.error || 'O device recusou a ação.');
   db.prepare('UPDATE devices SET state=? WHERE id=?').run(JSON.stringify(r.state), id);
   log(true, JSON.stringify(r.state));

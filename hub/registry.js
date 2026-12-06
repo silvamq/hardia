@@ -1,28 +1,25 @@
-// Registro de devices do hub: quem publicou (firmware), manifesto, estado e último contato.
-const TTL = 30_000; // ms sem heartbeat do firmware => devices offline
+// Registro de devices do hub: quem publicou (socket do firmware), manifesto e estado.
+const devices = new Map(); // id -> { device, ws, firmware }
 
-const devices = new Map(); // id -> { device, firmware_url, last_seen }
-
-export function registerFirmware({ firmware_url, devices: list }) {
-  const now = Date.now();
-  for (const d of list) devices.set(d.id, { device: d, firmware_url, last_seen: now });
+export function registerFirmware(ws, firmware, list) {
+  for (const d of list) devices.set(d.id, { device: d, ws, firmware });
   return { ok: true, registered: list.length };
 }
 
-const alive = (e) => Date.now() - e.last_seen < TTL;
+// Device está vivo enquanto o WebSocket do firmware estiver aberto.
+export const isAlive = (e) => e.ws.readyState === 1;
 export const get = (id) => devices.get(id);
-export const isAlive = alive;
 
-// Visão publicada para o control: device offline se o firmware sumiu ou ele mesmo reportou offline.
-export const publish = () => [...devices.values()].map((e) => ({ ...e.device, status: alive(e) ? e.device.status : 'offline' }));
+// Visão publicada para o control: offline se o firmware desconectou ou o device reportou offline.
+export const publish = () => [...devices.values()].map((e) => ({ ...e.device, status: isAlive(e) ? e.device.status : 'offline' }));
 
 export function updateState(id, state) { const e = devices.get(id); if (e) e.device = { ...e.device, state }; }
 
 export function firmwares() {
   const by = new Map();
   for (const [id, e] of devices) {
-    const f = by.get(e.firmware_url) || { url: e.firmware_url, online: alive(e), last_seen: e.last_seen, devices: [] };
-    f.devices.push(id); by.set(e.firmware_url, f);
+    const f = by.get(e.ws) || { name: e.firmware, online: isAlive(e), devices: [] };
+    f.devices.push(id); by.set(e.ws, f);
   }
   return [...by.values()];
 }

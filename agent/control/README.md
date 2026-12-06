@@ -4,7 +4,7 @@ Agente de chat que controla devices via protocolo Hadia, usando **Gemini** (func
 
 ## Rodar
 
-Requer Node >= 22.5 (usa `node:sqlite`, sem dependências).
+Requer Node >= 22.5 (usa `node:sqlite`). Única dependência: `ws` (`npm install`).
 
 ```bash
 cp .env.example .env   # e preencha GEMINI_API_KEY (e GEMINI_MODEL, se quiser)
@@ -16,7 +16,8 @@ npm start        # http://localhost:3000
 - `db.js` — schema SQLite (`devices`, `schedules`, `messages`, `action_log`) e seed. Arquivo em `data/hadia.db`.
 - `hadia.js` — núcleo do protocolo: cada device publica um manifesto (ações + regras); aqui as regras são validadas (limites, confirmação, cooldown) e os agendamentos executados.
 - `gemini.js` — loop de function calling com o Gemini (`list_devices`, `describe_device`, `invoke_device`, `create_schedule`, `list_schedules`, `delete_schedule`).
-- `server.js` — API HTTP (`/api/chat`, `/api/state`, `/api/history`, `/api/schedules/:id`) + scheduler (a cada 20 s).
+- `hubLink.js` — conexão WebSocket com o hub (recebe devices, envia comandos).
+- `server.js` — API HTTP (`/api/chat`, `/api/state`, `/api/history`, `/api/schedules/:id`) + WebSocket `/hub` + scheduler (a cada 20 s).
 - `index.html` — interface de chat com devices e agendamentos na lateral.
 
-Os devices vêm de um hub: rode `hub/hub-simulator` (veja o README dele). Ele registra os devices em `POST /api/hub/register` e o control envia as ações para `{hub_url}/devices/:id/invoke`. Sem hub conectado, todos os devices aparecem offline.
+Os devices vêm de um hub conectado por WebSocket: rode `hub/` (veja o README dele). O hub conecta em `ws://control:3000/hub`, publica os devices e recebe os comandos pelo mesmo socket. Sem hub conectado, todos os devices aparecem offline.

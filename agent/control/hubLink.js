@@ -1,4 +1,4 @@
-// Conexão WebSocket persistente com o hub: o hub se conecta em /hub, publica devices e recebe comandos pelo mesmo socket.
+// Conexões WebSocket persistentes: o hub (/hub) ou um firmware direto (/firmware) conecta, publica devices e recebe comandos pelo mesmo socket.
 import { store } from './store.js';
 
 const conns = new Map();   // device_id -> ws do hub que o publicou
@@ -12,7 +12,7 @@ function upsertDevices(devices) {
 }
 
 export function attach(ws) {
-  console.log('Hub conectado');
+  console.log('Hub/firmware conectado');
   ws.on('message', (raw) => {
     let m; try { m = JSON.parse(raw); } catch { return; }
     if (m.t === 'register' && Array.isArray(m.devices)) {
@@ -20,7 +20,7 @@ export function attach(ws) {
       for (const d of m.devices) conns.set(d.id, ws);
     } else if (m.t === 'res') { pending.get(m.id)?.(m.result); pending.delete(m.id); }
   });
-  ws.on('close', () => console.log('Hub desconectado: devices dele ficam offline'));
+  ws.on('close', () => console.log('Hub/firmware desconectado: devices dele ficam offline'));
 }
 
 // Envia um comando ao hub dono do device e espera a resposta.

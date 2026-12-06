@@ -38,10 +38,10 @@ const server = createServer(async (req, res) => {
   } catch (e) { json(res, 500, { error: e.message }); }
 });
 
-// WebSocket do hub (/hub) com ping a cada 15 s para detectar conexões mortas
+// WebSocket do hub (/hub) ou de firmware direto (/firmware): mesmo protocolo. Ping a cada 15 s para detectar conexões mortas
 const wss = new WebSocketServer({ noServer: true });
 server.on('upgrade', (req, socket, head) => {
-  if (new URL(req.url, 'http://x').pathname !== '/hub') return socket.destroy();
+  if (!['/hub', '/firmware'].includes(new URL(req.url, 'http://x').pathname)) return socket.destroy();
   wss.handleUpgrade(req, socket, head, (ws) => { ws.alive = true; ws.on('pong', () => (ws.alive = true)); attach(ws); });
 });
 setInterval(() => wss.clients.forEach((ws) => { if (!ws.alive) return ws.terminate(); ws.alive = false; ws.ping(); }), 15_000);

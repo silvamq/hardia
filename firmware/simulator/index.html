@@ -29,11 +29,13 @@ function vis(d){const s=d.state;
   if(d.id==='ar-quarto')return s.energia==='ligado'?`❄️ <span style="font-size:22px">${s.temperatura}°C</span>`:'<span style="filter:grayscale(1)">❄️</span>';
   if(d.id==='portao')return s.posicao==='aberto'?'🚪':'🚧';
   if(d.id==='irrig')return s.valvula==='aberta'?'💦':'<span style="filter:grayscale(1)">💧</span>';
+  if(d.id==='tomada-cafe')return s.energia==='ligada'?'☕':'<span style="filter:grayscale(1)">🔌</span>';
+  if(d.id==='cortina')return `<span style="opacity:${.35+s.abertura/160}">🪟</span>`;
   return '🔌'}
 let last='';
 async function load(){
   const j=await fetch('/api/devices').then(r=>r.json()).catch(()=>null);if(!j)return;
-  $('#conn').textContent=j.connected?'conectado ao hub':'hub offline';$('#conn').className='pill '+(j.connected?'ok':'bad');$('#ctl').textContent=j.hub;
+  $('#conn').textContent=j.connected?'conectado':'desconectado';$('#conn').className='pill '+(j.connected?'ok':'bad');$('#ctl').textContent=j.hub||j.control;
   const k=JSON.stringify(j);if(k===last)return;last=k;
   if(!document.activeElement||document.activeElement.tagName!=='INPUT')
   $('#grid').innerHTML=j.devices.map(d=>{const on=d.status==='online';return `<div class="card ${on?'':'off'}">

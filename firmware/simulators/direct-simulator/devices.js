@@ -1,5 +1,5 @@
-// Devices do firmware "direto" (conectam no control sem hub). Ids diferentes dos do firmware/simulator para não colidir.
-import { createFirmware } from '../simulator/engine.js';
+// Devices do firmware "direto" (conectam no control sem hub). Ids diferentes dos do firmware/simulators/hub-simulator para não colidir.
+import { createFirmware } from '../hub-simulator/engine.js';
 
 const defs = [
   { id: 'tomada-cafe', name: 'Tomada da cafeteira', type: 'Tomada inteligente', state: { energia: 'desligada' },

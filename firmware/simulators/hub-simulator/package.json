@@ -1,5 +1,5 @@
 {
-  "name": "firmware-simulator",
+  "name": "hub-simulator",
   "private": true,
   "type": "module",
   "scripts": { "start": "node --env-file-if-exists=.env server.js" },

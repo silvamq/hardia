@@ -1,5 +1,5 @@
 // Motor de firmware simulado: cada device publica um manifesto (ações + regras) e é a fonte da verdade do próprio estado.
-// Usado por firmware/simulator e firmware/direct-simulator.
+// Usado por firmware/simulators/hub-simulator e firmware/simulators/direct-simulator.
 export function createFirmware(defs, { timeScale = 1 } = {}) {
   const TIME_SCALE = timeScale; // >1 acelera timers (ex.: irrigação)
   const devices = new Map(defs.map((d) => [d.id, { ...d, status: 'online', lastToggle: 0, timer: null }]));

@@ -6,7 +6,7 @@ Firmware simulado que se conecta **direto** no Hadia Control, sem hub. Usa o mes
 Control ◄══ WebSocket (/firmware) ══► direct-simulator          (sem hub)
 ```
 
-Devices: **Tomada da cafeteira** (`tomada-cafe`, intervalo mínimo de 10 s entre ligar/desligar) e **Cortina da sala** (`cortina`, abrir/fechar/definir abertura 0–100%). Os ids não colidem com os do `firmware/simulator`, então os dois podem rodar juntos: o control mostra os devices dos dois.
+Devices: **Tomada da cafeteira** (`tomada-cafe`, intervalo mínimo de 10 s entre ligar/desligar) e **Cortina da sala** (`cortina`, abrir/fechar/definir abertura 0–100%). Os ids não colidem com os do `firmware/simulators/hub-simulator`, então os dois podem rodar juntos: o control mostra os devices dos dois.
 
 ## Como funciona
 
@@ -15,12 +15,12 @@ Devices: **Tomada da cafeteira** (`tomada-cafe`, intervalo mínimo de 10 s entre
 3. Mudanças de estado (inclusive manuais pela interface) são enviadas ao control na hora.
 4. Se o socket cair, os devices ficam offline no control imediatamente.
 
-O motor (`../simulator/engine.js`) e a interface (`../simulator/index.html`) são compartilhados com o `firmware/simulator`.
+O motor (`../hub-simulator/engine.js`) e a interface (`../hub-simulator/index.html`) são compartilhados com o `firmware/simulators/hub-simulator`.
 
 ## Rodar
 
 ```bash
-cd firmware/direct-simulator && npm start   # UI em http://localhost:5200
+cd firmware/simulators/direct-simulator && npm start   # UI em http://localhost:5200
 ```
 
 Variáveis (`.env`): `PORT` (5200, só da interface), `CONTROL_URL` (http://localhost:3000), `FIRMWARE_ID` (padrão `direct-PORT`), `DEVICES`.

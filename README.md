@@ -317,6 +317,7 @@ agente-hub/
 ├── hub/              # Hub: registro, roteamento e drivers
 │   └── drivers/      # Conhecimento e drivers de devices simples
 ├── firmware/         # SDK de firmware para devices com conhecimento
+│   ├── simulators/   # Firmwares simulados (via hub e direto)
 │   └── examples/     # Exemplos por placa (ESP32, RP2040, STM32…)
 ├── spec/             # Especificação do manifesto e do protocolo
 └── docs/             # Diagramas e guias

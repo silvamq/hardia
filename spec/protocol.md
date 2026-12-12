@@ -200,4 +200,4 @@ Este repositório implementa o que está descrito fora da seção "Planejado":
 |---|---|
 | Agente | `agent/` (`hubLink.js`: servidor `/hub` e `/firmware`) |
 | Hub | `hub/` (cliente do agente, servidor `/firmware`) |
-| Firmware | `firmware/simulator` (via hub) e `firmware/direct-simulator` (direto) |
+| Firmware | `firmware/simulators/hub-simulator` (via hub) e `firmware/simulators/direct-simulator` (direto) |

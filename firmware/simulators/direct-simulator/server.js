@@ -37,7 +37,7 @@ setOnChange(register); // todo mudança de estado é enviada ao control pelo soc
 createServer(async (req, res) => {
   const { pathname } = new URL(req.url, 'http://x');
   try {
-    if (req.method === 'GET' && pathname === '/') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); return res.end(await readFile(new URL('../simulator/index.html', import.meta.url))); }
+    if (req.method === 'GET' && pathname === '/') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); return res.end(await readFile(new URL('../hub-simulator/index.html', import.meta.url))); }
     // --- usado pela interface do simulador
     if (req.method === 'GET' && pathname === '/api/devices') return json(res, 200, { connected, control: CONTROL_WS, devices: [...devices.values()].map(publicView), events });
     let m = pathname.match(/^\/api\/devices\/([^/]+)\/invoke$/);

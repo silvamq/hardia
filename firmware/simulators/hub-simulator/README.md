@@ -1,4 +1,4 @@
-# firmware-simulator
+# hub-simulator
 
 Simula o **firmware** de devices Hadia (luz, ar-condicionado, portão, irrigação). Ele não conhece o control: conecta apenas no **hub** (`/hub`).
 
@@ -12,7 +12,7 @@ Simula o **firmware** de devices Hadia (luz, ar-condicionado, portão, irrigaç�
 ## Rodar
 
 ```bash
-cd firmware/simulator && npm start   # UI em http://localhost:5100
+cd firmware/simulators/hub-simulator && npm start   # UI em http://localhost:5100
 ```
 
 Variáveis (`.env`): `PORT` (5100, só da interface), `HUB_URL` (http://localhost:4000), `FIRMWARE_ID` (padrão `simulator-PORT`), `DEVICES` (subconjunto de devices), `TIME_SCALE`.

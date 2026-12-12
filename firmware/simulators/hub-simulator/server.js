@@ -1,4 +1,4 @@
-// firmware-simulator: simula o firmware de devices Hadia. Conecta no hub, publica manifesto/estado e executa os comandos recebidos.
+// hub-simulator: simula o firmware de devices Hadia. Conecta no hub, publica manifesto/estado e executa os comandos recebidos.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { devices, events, invoke, setOnline, setOnChange, publicView } from './devices.js';
@@ -46,5 +46,5 @@ createServer(async (req, res) => {
     if (req.method === 'POST' && m) { const { online } = await body(req); return json(res, 200, setOnline(decodeURIComponent(m[1]), !!online)); }
     json(res, 404, { error: 'não encontrado' });
   } catch (e) { json(res, 500, { error: e.message }); }
-}).listen(PORT, () => { console.log(`firmware-simulator em http://localhost:${PORT} (id: ${FIRMWARE_ID})`); connect(); });
+}).listen(PORT, () => { console.log(`hub-simulator em http://localhost:${PORT} (id: ${FIRMWARE_ID})`); connect(); });
 

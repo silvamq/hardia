@@ -140,12 +140,28 @@ $('#f').onsubmit=e=>{e.preventDefault();send(inp.value)};
 inp.addEventListener('input',upd);
 inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#f').requestSubmit()}});
 
+const seen=new Set();
+const history=()=>fetch('/api/history').then(r=>r.json()).catch(()=>[]);
+function past(m){
+  if(m.id)seen.add(m.id);
+  if(m.role==='user')return user(m.text);
+  const b=turn();for(const c of m.calls)b.append(callBox(c));const p=document.createElement('span');p.textContent=m.text;b.append(p);
+}
+// mostra no chat os avisos de agendamentos executados desde a última consulta
+async function notices(){
+  for(const m of await history()){
+    if(m.source!=='agendamento'||seen.has(m.id))continue;
+    if(msgs.querySelector('.hero'))msgs.innerHTML='';
+    past(m);down();
+  }
+}
+
 (async()=>{
   await refresh();
-  const h=await fetch('/api/history').then(r=>r.json()).catch(()=>[]);
+  const h=await history();
   if(!h.length)hero();
-  for(const m of h){if(m.role==='user')user(m.text);else{const b=turn();b.innerHTML='';for(const c of m.calls)b.append(callBox(c));const p=document.createElement('span');p.textContent=m.text;b.append(p)}}
-  down();setInterval(refresh,5000);
+  h.forEach(past);
+  down();setInterval(()=>{refresh();notices()},5000);
 })();
 </script>
 </body>

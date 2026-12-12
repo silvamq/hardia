@@ -1,4 +1,5 @@
 // Núcleo do protocolo (simulado): lê o manifesto do device, valida as regras e executa a ação.
+import { randomUUID } from 'node:crypto';
 import { store } from './store.js';
 import { isConnected, call } from './hubLink.js';
 
@@ -77,6 +78,17 @@ export function deleteSchedule(id) {
   return { ok: true };
 }
 
+// Informa no chat o resultado de um agendamento (sucesso ou falha). O id permite à interface mostrar cada aviso uma vez.
+function notifyChat(s, result) {
+  const name = store.devices.get(s.device_id)?.name ?? s.device_id;
+  const what = `${s.action.replace('_', ' ')}${s.value != null ? ` ${s.value}` : ''} em ${name}`;
+  const text = result.ok
+    ? `⏰ Agendamento das ${s.time} executado: ${what}.`
+    : `⏰ Agendamento das ${s.time} falhou: ${what}. ${result.error}`;
+  const args = { device_id: s.device_id, action: s.action, ...(s.value != null && { value: s.value }) };
+  store.messages.push({ id: randomUUID(), source: 'agendamento', role: 'model', text, calls: [{ name: 'invoke_device', args, ok: result.ok, result }] });
+}
+
 // Executa agendamentos vencidos (chamado a cada 20 s).
 export async function runDueSchedules(now = new Date()) {
   const pad = (n) => String(n).padStart(2, '0');
@@ -86,7 +98,8 @@ export async function runDueSchedules(now = new Date()) {
   for (const s of [...store.schedules]) {
     if (s.time !== hhmm || s.last_run === today) continue;
     if (s.recurrence === 'dias_uteis' && !weekday) continue;
-    await invoke(s.device_id, s.action, s.value, { confirmed: s.confirmed, source: 'agendamento' });
+    const r = await invoke(s.device_id, s.action, s.value, { confirmed: s.confirmed, source: 'agendamento' });
+    notifyChat(s, r);
     s.last_run = today;
     if (s.recurrence === 'uma_vez') deleteSchedule(s.id);
   }

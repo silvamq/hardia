@@ -1,5 +1,6 @@
 // Lâmpada RGB simulada no LilyGO T-QT Pro, conectada ao Hadia Hub (perfil 1, spec/protocol.md).
 // A tela é a lâmpada; a página web na porta 80 configura o hub e mostra o estado.
+// O Wi-Fi é configurado pela rede que a própria placa cria (wifi_portal.h).
 
 #include <lvgl.h>
 /* WiFi e WebServer precisam vir antes de TFT_eSPI, que senão esconde o tipo FS */
@@ -10,11 +11,12 @@
 #include <WebSocketsClient.h>
 #include <ArduinoJson.h>
 
-#include "secrets.h"
 #include "web_page.h"
 
 static const uint16_t WEB_PORT = 80;
 static const uint16_t DEFAULT_HUB_PORT = 4000;
+static const uint32_t WIFI_TIMEOUT_MS = 20000;  // sem conectar no boot, abre o portal
+static const uint32_t FORGET_HOLD_MS = 3000;    // botão esquerdo segurado esquece o Wi-Fi
 
 static const uint16_t SCREEN_W = 128;
 static const uint16_t SCREEN_H = 128;
@@ -50,6 +52,9 @@ static String hubHost;
 static uint16_t hubPort = DEFAULT_HUB_PORT;
 static bool hubStarted = false;
 static bool hubConnected = false;
+static bool wifiEverConnected = false;
+
+#include "wifi_portal.h"
 
 // ---- Tela
 TFT_eSPI tft = TFT_eSPI(SCREEN_W, SCREEN_H);
@@ -273,6 +278,7 @@ bool parseHubAddress(String input, String &host, uint16_t &port) {
 void sendStatus() {
   JsonDocument doc;
   doc["id"] = deviceId;
+  doc["wifi"] = WiFi.SSID();
   doc["hub"]["host"] = hubHost;
   doc["hub"]["port"] = hubPort;
   doc["hub"]["connected"] = hubConnected;
@@ -308,6 +314,19 @@ void handleLamp() {
 }
 
 // ---- Wi-Fi e botões
+// Rotas da lâmpada, só depois de conectar (o portal usa as próprias rotas)
+void startWebServer() {
+  server.on("/", HTTP_GET, []() { server.send_P(200, "text/html; charset=utf-8", WEB_PAGE); });
+  server.on("/api/status", HTTP_GET, sendStatus);
+  server.on("/api/hub", HTTP_POST, handleHubConfig);
+  server.on("/api/lamp", HTTP_POST, handleLamp);
+  server.on("/api/wifi/forget", HTTP_POST, []() {
+    server.send(200, "text/plain", "ok");
+    forgetWiFi();
+  });
+  server.begin();
+}
+
 void checkWiFi() {
   static bool wasConnected = false;
   bool connected = WiFi.status() == WL_CONNECTED;
@@ -315,6 +334,8 @@ void checkWiFi() {
   wasConnected = connected;
 
   if (connected) {
+    if (!wifiEverConnected) startWebServer();
+    wifiEverConnected = true;
     String ip = WiFi.localIP().toString();
     lv_label_set_text(ipLabel, ip.c_str());
     Serial.printf("Pagina web: http://%s\n", ip.c_str());
@@ -355,6 +376,12 @@ void checkButtons() {
     lampOn = !lampOn;
     stateChanged();
   }
+  if (leftButton.state == LOW && millis() - leftButton.changedAt > FORGET_HOLD_MS) {
+    lv_label_set_text(ipLabel, "Solte...");
+    lv_timer_handler();
+    while (digitalRead(PIN_BTN_L) == LOW) delay(10);  // GPIO0 é o BOOT: reinicia só depois de solto
+    forgetWiFi();
+  }
   if (rightButton.pressed()) {
     colorIndex = (colorIndex + 1) % COLOR_COUNT;
     lampOn = true;
@@ -386,26 +413,33 @@ void setup() {
   createUI();
   refreshUI();
 
-  WiFi.mode(WIFI_STA);
-  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
-
   char id[24];
   snprintf(id, sizeof(id), "lampada-tqt-%04x", (uint16_t)(ESP.getEfuseMac() >> 32));
   deviceId = id;
   Serial.printf("Device: %s\n", id);
 
-  server.on("/", HTTP_GET, []() { server.send_P(200, "text/html; charset=utf-8", WEB_PAGE); });
-  server.on("/api/status", HTTP_GET, sendStatus);
-  server.on("/api/hub", HTTP_POST, handleHubConfig);
-  server.on("/api/lamp", HTTP_POST, handleLamp);
-  server.begin();
+  WiFi.persistent(false);  // as credenciais ficam só no Preferences
+  String ssid = prefs.getString("ssid", "");
+  if (ssid.length()) {
+    WiFi.mode(WIFI_STA);
+    WiFi.begin(ssid.c_str(), prefs.getString("pass", "").c_str());
+  } else {
+    startPortal("Hadia-" + deviceId.substring(deviceId.length() - 4), "");
+  }
 }
 
 void loop() {
-  checkButtons();
-  checkWiFi();
-  server.handleClient();
-  if (hubStarted) hub.loop();
+  if (portalActive) {
+    handlePortal();
+  } else {
+    checkButtons();
+    checkWiFi();
+    server.handleClient();
+    if (hubStarted) hub.loop();
+    if (!wifiEverConnected && millis() > WIFI_TIMEOUT_MS)
+      startPortal("Hadia-" + deviceId.substring(deviceId.length() - 4),
+                  "Não foi possível conectar a \"" + prefs.getString("ssid", "") + "\".");
+  }
   lv_timer_handler();
   delay(5);
 }

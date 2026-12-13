@@ -40,6 +40,12 @@ static const char WEB_PAGE[] PROGMEM = R"HTML(<!DOCTYPE html>
   </form>
   <small>IP do computador que roda o hub. Vazio desconecta.</small>
 </section>
+
+<section>
+  <h3>Wi-Fi</h3>
+  <p id="wifi"></p>
+  <button onclick="forgetWifi()">Esquecer esta rede</button>
+</section>
 <p id="error" class="off"></p>
 
 <script>
@@ -61,6 +67,7 @@ function show(s) {
   const lit = s.state.energia === 'ligada' && s.state.brilho > 0;
   const color = COLORS[s.state.cor];
   $('id').textContent = s.id;
+  $('wifi').textContent = s.wifi;
   $('bulb').style.background = lit ? color : '#222';
   $('bulb').style.opacity = lit ? 0.25 + 0.75 * s.state.brilho / 100 : 1;
   $('bulb').style.boxShadow = lit ? '0 0 40px ' + color : 'none';
@@ -82,6 +89,10 @@ async function request(url, data) {
 }
 
 const lamp = (action, value) => request('/api/lamp', value === undefined ? { action } : { action, value });
+async function forgetWifi() {
+  if (!confirm('A placa vai reiniciar e criar a própria rede. Continuar?')) return;
+  await fetch('/api/wifi/forget', { method: 'POST' });
+}
 $('form').onsubmit = (e) => { e.preventDefault(); request('/api/hub', { address: $('address').value }); };
 
 (async function poll() { await request('/api/status'); setTimeout(poll, 2000); })();
